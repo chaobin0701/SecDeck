@@ -1,0 +1,32 @@
+[Unit]
+Description=SentinelForge Pi Durable Runtime
+After=network-online.target sentinelforge-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sentinelforge
+Group=sentinelforge
+WorkingDirectory=/opt/sentinelforge/current
+EnvironmentFile=/etc/sentinelforge/production.env
+Environment=HOME=/var/lib/sentinelforge
+Environment=PATH=/opt/sentinelforge/venv/bin:/opt/sentinelforge/npm-global/bin:/opt/sentinelforge/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/sentinelforge/playwright-browsers
+Environment=NUCLEI_TEMPLATES_DIR=/opt/sentinelforge/nuclei-templates
+Environment=NODE_PATH=/opt/sentinelforge/npm-global/lib/node_modules
+ExecStart=/usr/bin/env pnpm --filter @sentinelforge/runtime start
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/sentinelforge
+StateDirectory=sentinelforge
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('sf-theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          var accent = localStorage.getItem('sd-accent') || 'cobalt';
+          if (['radar', 'cobalt', 'amber', 'violet', 'graphite'].indexOf(accent) === -1) {
+            accent = 'cobalt';
+          }
+          document.documentElement.dataset.accent = accent;
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="/assets/secdeck/secdeck-icon-256.png?v=4" sizes="256x256" />
+    <link rel="icon" type="image/svg+xml" href="/assets/secdeck/secdeck-icon.svg?v=4" sizes="any" />
+    <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/secdeck/secdeck-icon-256.png?v=4" sizes="256x256" />
+    <title>SecDeck — 智能安全渗透与治理工作台</title>
+    <meta
+      name="description"
+      content="SecDeck Enterprise AI Security & Penetration Testing Workbench with multi-agent orchestration, FinOps telemetry, RBAC governance, and LLM provider management."
+    />
+    <meta property="og:title" content="SecDeck — 智能安全渗透与治理工作台" />
+    <meta
+      property="og:description"
+      content="SecDeck Enterprise AI Security & Penetration Testing Workbench with multi-agent orchestration, FinOps telemetry, RBAC governance, and LLM provider management."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="bg-[#f4f7fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-sky-100 selection:text-sky-900 dark:selection:bg-sky-900/50 dark:selection:text-sky-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

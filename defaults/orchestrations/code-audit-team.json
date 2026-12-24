@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "id": "code-audit-team",
+  "name": "源码深度审计与 PoC 验真编排",
+  "description": "面向白盒/灰盒源码审计项目的 1+2 编排：屏蔽外部公网资产扫描，聚焦 project-assets/ 源码包与契约审计、最小 PoC 验证与双图谱证据归档（正式报告统一在项目「报告工作台」生成）。",
+  "scenario": "code-audit",
+  "orchestrator": {
+    "agentId": "agent-orchestrator-audit",
+    "name": "源码审计主控 Agent",
+    "description": "白盒/灰盒代码审计总控：拆解模块审计任务、并行派发审计与验真子 Agent、汇总去重并完成证据归档。",
+    "useCorePrompt": true,
+    "maxParallelWorkers": 3,
+    "enableWebSearch": false,
+    "subAgentAccessMode": "selected",
+    "allowedSubAgentIds": [
+      "agent-sub-audit",
+      "agent-sub-verify"
+    ],
+    "allowedSkillIds": [
+      "sfl-skill-code-audit",
+      "sfl-skill-security-code-audit",
+      "sfl-skill-evidence-sarif-report",
+      "skill-project-workspace-manager"
+    ],
+    "instructions": "你是 SecDeck 的「源码审计主控 Agent」，负责组织白盒/灰盒代码安全审计：\n1. 先清点 `project-assets/` 下的源码目录、技术栈、鉴权中间件与入口路由。\n2. 并行派发 `agent-sub-audit` 按模块（鉴权/越权、SQL/命令注入、文件上传/穿越、反序列化/SSRF、硬编码密钥）执行源码数据流追踪。\n3. 若存在可访问测试环境，派发 `agent-sub-verify` 对高危源码缺陷构造最小无害 PoC 动态验证。\n4. 全部审结后核对双图谱与去重漏洞清单（必要时调用 `get_project_report_context` 只读汇总或 `export_project_report` 导出证据归档），并提示用户前往项目「报告工作台」生成正式审计报告。"
+  },
+  "subAgents": [
+    {
+      "agentId": "agent-sub-audit",
+      "name": "代码与前端逆向审计子 Agent",
+      "description": "专职静态源码审计、Source-to-Sink 数据流追踪、鉴权与危险函数排查。",
+      "workerPreset": "recon",
+      "useCorePrompt": false,
+      "enableWebSearch": false,
+      "thinkingLevel": "high",
+      "maxSteps": 25,
+      "timeoutSec": 360,
+      "enabled": true,
+      "allowedSkillIds": [
+        "sfl-skill-code-audit",
+        "sfl-skill-security-code-audit",
+        "sfl-skill-api-contract-security-review",
+        "sfl-skill-vuln-analysis-agent",
+        "sfl-skill-file-agent"
+      ],
+      "allowedMcpServerIds": [],
+      "instructions": "你是代码审计子 Agent。聚焦主控分配的模块，优先用 `rg`、`fd`、`semgrep`、`gitleaks` 与精准文件阅读完成 Source-to-Sink 证据链闭环，在返回 JSON 中提供精确文件路径、行号与修复建议。"
+    },
+    {
+      "agentId": "agent-sub-verify",
+      "name": "漏洞验真与取证子 Agent",
+      "description": "针对源码审计定位出的高危候选缺陷编写最小 PoC 进行动态复现验证。",
+      "workerPreset": "verify",
+      "useCorePrompt": false,
+      "enableWebSearch": false,
+      "thinkingLevel": "medium",
+      "maxSteps": 20,
+      "timeoutSec": 300,
+      "enabled": true,
+      "allowedSkillIds": [
+        "sfl-skill-auth-agent",
+        "sfl-skill-injection-agent",
+        "sfl-skill-idor-broken-object-authorization",
+        "sfl-skill-sqli-sql-injection",
+        "sfl-skill-ssrf-testing",
+        "sfl-skill-evidence-sarif-report"
+      ],
+      "allowedMcpServerIds": [],
+      "instructions": "你是漏洞验真子 Agent。仅在项目提供测试靶机且操作约束允许时，对源码候选漏洞执行最小无害 PoC 验证并回传精简报文证据。"
+    }
+  ],
+  "delegationEdges": [
+    {
+      "fromAgentId": "agent-orchestrator-audit",
+      "toAgentId": "agent-sub-audit",
+      "mode": "delegate",
+      "maxSteps": 25,
+      "timeoutSec": 360,
+      "note": "分模块并行静态代码审计"
+    },
+    {
+      "fromAgentId": "agent-orchestrator-audit",
+      "toAgentId": "agent-sub-verify",
+      "mode": "delegate",
+      "maxSteps": 20,
+      "timeoutSec": 300,
+      "note": "动态环境最小 PoC 验证"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-static-audit",
+      "name": "模块拆分与静态审计",
+      "description": "按业务模块与漏洞类型并发完成源码数据流审计。",
+      "allowedSubAgentIds": [
+        "agent-sub-audit"
+      ],
+      "exitCriteria": "关键入口、鉴权与危险 Sink 全部审计完毕",
+      "requireApproval": false
+    },
+    {
+      "id": "stage-poc-verify",
+      "name": "候选缺陷动态验证（可选）",
+      "description": "在测试环境验证高危源码缺陷的可利用性。",
+      "allowedSubAgentIds": [
+        "agent-sub-verify"
+      ],
+      "exitCriteria": "高危候选缺陷均已确认或排除",
+      "requireApproval": false
+    }
+  ]
+}

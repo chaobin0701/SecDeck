@@ -1,0 +1,124 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-14 -8 724 724" role="img" aria-labelledby="secdeck-title secdeck-description">
+  <title id="secdeck-title">SecDeck icon</title>
+  <desc id="secdeck-description">A radar and shield over three stacked plates.</desc>
+  <defs>
+    <linearGradient id="frame" x1="106" y1="76" x2="356" y2="596" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#252525" />
+      <stop offset="1" stop-color="#0c0c0c" />
+    </linearGradient>
+    <radialGradient id="radarFace" cx="0" cy="0" r="1" gradientTransform="translate(383 324) rotate(-17) scale(264 197)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#555555" />
+      <stop offset=".34" stop-color="#343434" />
+      <stop offset=".72" stop-color="#202020" />
+      <stop offset="1" stop-color="#191919" />
+    </radialGradient>
+    <linearGradient id="rangeRings" x1="0%" y1="7%" x2="40%" y2="77%">
+      <stop stop-color="#a9a9a9" />
+      <stop offset=".45" stop-color="#939393" stop-opacity=".92" />
+      <stop offset=".74" stop-color="#898989" stop-opacity=".52" />
+      <stop offset=".98" stop-color="#898989" stop-opacity=".03" />
+      <stop offset="1" stop-color="#898989" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="horizontalAxis" x1="129" y1="329" x2="333" y2="329" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#737373" stop-opacity=".54" />
+      <stop offset=".32" stop-color="#a2a2a2" stop-opacity=".88" />
+      <stop offset="1" stop-color="#848484" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="verticalAxis" x1="376" y1="121" x2="376" y2="299" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#808080" stop-opacity=".68" />
+      <stop offset=".29" stop-color="#a2a2a2" stop-opacity=".9" />
+      <stop offset="1" stop-color="#848484" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="sweep" x1="377" y1="0" x2="548" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#808080" stop-opacity="0" />
+      <stop offset=".18" stop-color="#888888" stop-opacity=".22" />
+      <stop offset=".5" stop-color="#999999" stop-opacity=".82" />
+      <stop offset="1" stop-color="#aeaeae" />
+    </linearGradient>
+    <linearGradient id="sweepLead" x1="393" y1="314" x2="548" y2="179" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e7e7e7" stop-opacity=".65" />
+      <stop offset="1" stop-color="#e7e7e7" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="hubGlow">
+      <stop offset=".42" stop-color="#cecece" stop-opacity=".88" />
+      <stop offset=".67" stop-color="#b2b2b2" stop-opacity=".30" />
+      <stop offset="1" stop-color="#b2b2b2" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="metalRim" x1="34%" y1="22%" x2="72%" y2="100%">
+      <stop stop-color="#626262" />
+      <stop offset=".61" stop-color="#a9a9a9" />
+      <stop offset="1" stop-color="#dedede" />
+    </linearGradient>
+    <linearGradient id="rearRim" x1="284" y1="523" x2="465" y2="692" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#454545" />
+      <stop offset="1" stop-color="#959595" />
+    </linearGradient>
+    <linearGradient id="rearFace" x1="414" y1="567" x2="479" y2="686" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101010" />
+      <stop offset=".63" stop-color="#292929" />
+      <stop offset="1" stop-color="#747474" />
+    </linearGradient>
+    <linearGradient id="middleFace" x1="434" y1="509" x2="472" y2="582" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#141414" />
+      <stop offset=".37" stop-color="#282828" />
+      <stop offset=".72" stop-color="#575757" />
+      <stop offset="1" stop-color="#898989" />
+    </linearGradient>
+    <linearGradient id="frontFace" x1="373" y1="325" x2="457" y2="535" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#141414" />
+      <stop offset="1" stop-color="#373737" />
+    </linearGradient>
+    <linearGradient id="shield" x1="435" y1="369" x2="449" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b4b4b4" />
+      <stop offset="1" stop-color="#e0e0e0" />
+    </linearGradient>
+    <linearGradient id="shieldFace" x1="431" y1="385" x2="467" y2="453" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#222222" />
+      <stop offset="1" stop-color="#4b4b4b" />
+    </linearGradient>
+    <path id="radarSilhouette" d="M129 329C131 219 231 122.4 375.5 121.5C488.5 122.3 582.4 203.8 601 306.7L379 325.5L157 469.4C139 432.5 128.1 378.2 129 329Z" />
+    <path id="frameRight" d="M399 52C470.2 58.6 540 91.2 589.2 143.5C627.3 181.6 654.3 234.9 666.4 294.8H629.4C617.9 245.8 596 200 562.1 166.9C519.5 122.9 459.5 94.8 399 87.5Z" />
+    <clipPath id="radarClip">
+      <use href="#radarSilhouette" />
+    </clipPath>
+    <clipPath id="sweepClip">
+      <use href="#radarSilhouette" />
+      <use href="#frameRight" />
+    </clipPath>
+  </defs>
+  <g id="radar">
+    <g fill="url(#frame)">
+      <path d="M55 308C89.5 164.7 207.5 61.3 354 52V87.5C229.6 97.6 125.9 186 93.1 308Z" />
+      <use href="#frameRight" />
+      <path d="M52 350H89C93.8 449 140.8 530.8 205.9 573.1Q208.3 574.7 206.9 577L190 606Q188.6 608.4 186.2 606.9C108 557.6 56.8 463 52 350Z" />
+      <rect x="368" y="16" width="17" height="93" rx="6.5" />
+      <rect x="16.5" y="320.6" width="102" height="17" rx="6.5" />
+    </g>
+    <use href="#radarSilhouette" fill="url(#radarFace)" />
+    <g clip-path="url(#radarClip)" fill="none">
+      <path d="M125 329.1H375.5" stroke="url(#horizontalAxis)" stroke-width="7.5" />
+      <path d="M376.5 118V329.1" stroke="url(#verticalAxis)" stroke-width="7.5" />
+      <g stroke="url(#rangeRings)" stroke-width="9">
+        <ellipse cx="375.5" cy="329.1" rx="186" ry="149" />
+        <ellipse cx="375.5" cy="329.1" rx="115" ry="85" />
+      </g>
+    </g>
+    <path clip-path="url(#sweepClip)" fill="url(#sweep)" d="M375.5 329.1L377 30H720Z" />
+    <path clip-path="url(#radarClip)" fill="none" stroke="url(#sweepLead)" stroke-width="1.4" d="M392 314.8L552 175.9" />
+  </g>
+  <g id="plates">
+    <path fill="url(#rearRim)" d="M230.6 576.6L417 438L638.4 491.6C660.3 496.7 674.1 503.7 660 520L506 674.9C491.4 689.6 473.2 695.3 454.1 689.3L235 623.1C213.5 616.7 209.1 598.7 230.6 576.6Z" />
+    <path fill="url(#rearFace)" d="M230.6 576.6L417 438L638.4 491.6C657.4 495.9 668.9 502 656 515.1L500.2 665C487.7 677.8 472.9 681.9 455.7 676.8L236.2 612.1C218.7 606.9 214.3 594.5 230.6 576.6Z" />
+    <path fill="url(#metalRim)" d="M212.1 518.8L412 364L650.3 411.2C668.1 414.8 675.3 426.4 661 441.6L503.6 604.1C487.8 621.4 473.6 627.4 453.4 621.3L214.9 550.8C197 545.5 196.3 531.2 212.1 518.8Z" />
+    <path fill="url(#middleFace)" d="M216.8 517.2L412 364L650.1 411.8C665.2 414.9 670.3 423.8 657.2 436.8L499.6 592.4C487 605.8 471.8 611.6 454.8 606.7L218.7 539.1C207.9 536 207.4 526.4 216.8 517.2Z" />
+    <path fill="url(#metalRim)" d="M188.4 456.8L374.5 322.9L651.1 324C667.7 324 679.7 328.8 679.7 340.1C680 348.3 676.5 353.2 669.1 360.6L494.4 532.1C477.4 549.8 459.2 559.1 437.3 554.3L196.7 497.1C176.2 492.2 167.4 479.9 180.3 465.2Q185.3 459.5 188.4 456.8Z" />
+    <path fill="url(#frontFace)" d="M193 460L377.7 325.8L650.6 326.3C662.6 326.3 672.1 329.8 676.4 336.9C673.4 341 667.3 345.5 662.2 350.7L484.7 517.9C472.2 529.7 459.4 535.3 444 532.5L204.5 485.4C188.3 482.2 183 471.8 193 460Z" />
+    <path fill="url(#shield)" d="M403.3 373.2C429.6 375.9 449.1 373.2 465.8 368.1Q469.8 367.1 473.7 371.3C486.8 383.2 498.1 388.2 510.2 392.2Q517.7 394.6 513.9 402.2C490.4 447.8 452.6 463.5 398.1 470Q393.7 470.5 390.6 467.2C376.5 452.3 368.5 431.7 373.3 413.7Q374.6 408.9 378 404.8Z" />
+    <path fill="url(#shieldFace)" d="M409.5 386.4C432.7 388 449.6 385 462.6 382.1C471.7 390.2 481.1 396.8 496.7 402C477 434.1 450.2 448.4 404.4 455C392.5 442.4 385.5 428.1 390.6 414.7Z" />
+  </g>
+  <g id="radarHub">
+    <circle cx="375.5" cy="329.1" r="41" fill="url(#hubGlow)" />
+    <circle cx="375.5" cy="329.1" r="22.4" fill="#ffffff" />
+  </g>
+</svg>

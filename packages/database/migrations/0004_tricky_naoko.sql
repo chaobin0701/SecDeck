@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "resource_kind_name_idx" ON "resources" USING btree ("kind","name");

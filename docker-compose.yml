@@ -1,0 +1,79 @@
+services:
+  postgres:
+    image: postgres:17-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-secdeck}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secdeck-change-me-in-production}
+      POSTGRES_DB: ${POSTGRES_DB:-secdeck}
+    volumes:
+      - secdeck-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-secdeck} -d ${POSTGRES_DB:-secdeck}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["pnpm", "--filter", "@sentinelforge/runtime", "start"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-secdeck}:${POSTGRES_PASSWORD:-secdeck-change-me-in-production}@postgres:5432/${POSTGRES_DB:-secdeck}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-replace-with-at-least-32-random-characters-for-prod}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-replace-with-at-least-32-random-internal-token-prod}
+      DATA_DIR: /app/data
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RUNTIME_URL: http://0.0.0.0:3100
+      INTERNAL_API_URL: http://api:3000
+    volumes:
+      - secdeck-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["sh", "-c", "pnpm db:migrate && pnpm start"]
+    ports:
+      - "${SECDECK_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 3000
+      SERVE_WEB: "true"
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      OPEN_CORS: ${OPEN_CORS:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-secdeck}:${POSTGRES_PASSWORD:-secdeck-change-me-in-production}@postgres:5432/${POSTGRES_DB:-secdeck}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-replace-with-at-least-32-random-characters-for-prod}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-replace-with-at-least-32-random-internal-token-prod}
+      DATA_DIR: /app/data
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RUNTIME_URL: http://runtime:3100
+      INTERNAL_API_URL: http://api:3000
+    volumes:
+      - secdeck-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      runtime:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  secdeck-postgres:
+  secdeck-data:

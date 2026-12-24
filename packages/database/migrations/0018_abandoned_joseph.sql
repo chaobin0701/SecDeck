@@ -1,0 +1,1 @@
+ALTER TABLE "conversations" ALTER COLUMN "approval_policy" SET DEFAULT 'full';

@@ -1,0 +1,12 @@
+{
+  "name": "@sentinelforge/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime-defaults": "./src/runtime-defaults.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

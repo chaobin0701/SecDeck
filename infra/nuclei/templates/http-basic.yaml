@@ -1,0 +1,14 @@
+id: sentinelforge-http-observation
+info:
+  name: SentinelForge HTTP response observation
+  author: sentinelforge
+  severity: info
+  tags: baseline,http
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+    matchers:
+      - type: status
+        status:
+          - 200

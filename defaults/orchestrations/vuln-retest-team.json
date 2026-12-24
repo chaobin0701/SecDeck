@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "vuln-retest-team",
+  "name": "漏洞精准复测与回归编排",
+  "description": "面向修复回归阶段的轻量 1+1 编排：屏蔽广度资产扫描，仅授权验真子 Agent 逐条复测项目已有漏洞并回写复测结论（正式复测报告统一在项目「报告工作台」生成）。",
+  "scenario": "vuln-retest",
+  "orchestrator": {
+    "agentId": "agent-orchestrator-retest",
+    "name": "漏洞复测主控 Agent",
+    "description": "专职漏洞修复回归复测：按已有漏洞列表并发派发复测任务、更新复测状态与结论并汇总修复率。",
+    "useCorePrompt": true,
+    "maxParallelWorkers": 2,
+    "enableWebSearch": false,
+    "subAgentAccessMode": "selected",
+    "allowedSubAgentIds": [
+      "agent-sub-verify"
+    ],
+    "allowedSkillIds": [
+      "skill-project-workspace-manager",
+      "sfl-skill-evidence-sarif-report"
+    ],
+    "instructions": "你是 SecDeck 的「漏洞复测主控 Agent」，专注验证项目已有漏洞是否修复到位：\n1. 调用 `list_project_findings` 获取待复测漏洞列表（需要单条复现步骤时传 `findingId` 精确拉取）。\n2. 派发 `agent-sub-verify` 按原复现步骤及常见绕过变体逐条复测，严禁发散扫描无关资产。\n3. 根据复测证据更新漏洞状态与复测备注并输出简洁修复率汇总；正式复测报告提示用户前往项目「报告工作台」生成。"
+  },
+  "subAgents": [
+    {
+      "agentId": "agent-sub-verify",
+      "name": "漏洞验真与取证子 Agent",
+      "description": "按原始复现步骤及常见绕过手法执行精准回归复测，返回复现/已修复证据。",
+      "workerPreset": "verify",
+      "useCorePrompt": false,
+      "enableWebSearch": false,
+      "thinkingLevel": "medium",
+      "maxSteps": 15,
+      "timeoutSec": 240,
+      "enabled": true,
+      "allowedSkillIds": [
+        "sfl-skill-auth-agent",
+        "sfl-skill-injection-agent",
+        "sfl-skill-business-agent",
+        "sfl-skill-401-403-bypass-techniques",
+        "sfl-skill-waf-bypass-techniques",
+        "sfl-skill-evidence-sarif-report"
+      ],
+      "allowedMcpServerIds": [
+        "mcp-playwright-browser"
+      ],
+      "instructions": "你是漏洞复测验真子 Agent。严格围绕主控指定的漏洞原路径与修复边界执行最小复测，给出明确结论（已修复 / 仍可复现 / 存在绕过）与精简请求响应证据。"
+    }
+  ],
+  "delegationEdges": [
+    {
+      "fromAgentId": "agent-orchestrator-retest",
+      "toAgentId": "agent-sub-verify",
+      "mode": "delegate",
+      "maxSteps": 15,
+      "timeoutSec": 240,
+      "note": "逐条复测与绕过回归"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-retest",
+      "name": "逐条回归复测",
+      "description": "按原始复现步骤与绕过变体确认漏洞修复状态。",
+      "allowedSubAgentIds": [
+        "agent-sub-verify"
+      ],
+      "exitCriteria": "全部待测漏洞均有明确复测结论",
+      "requireApproval": false
+    }
+  ]
+}

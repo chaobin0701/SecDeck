@@ -1,0 +1,8 @@
+{
+  "name": "SentinelForge Lite",
+  "description": "Enterprise AI Security & Penetration Testing Workbench with multi-agent orchestration, FinOps telemetry, RBAC governance, and LLM provider management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

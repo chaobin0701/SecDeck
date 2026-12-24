@@ -1,0 +1,16 @@
+node_modules/
+.pnpm-store/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+/data/
+apps/api/data/
+output/
+.playwright-cli/
+playwright-report/
+test-results/

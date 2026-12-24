@@ -1,0 +1,2 @@
+ALTER TABLE "conversations" ADD COLUMN "approval_policy" text DEFAULT 'smart' NOT NULL;--> statement-breakpoint
+ALTER TABLE "conversations" ADD CONSTRAINT "conversations_approval_policy_check" CHECK ("conversations"."approval_policy" in ('confirm', 'smart', 'full'));

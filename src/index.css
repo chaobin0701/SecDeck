@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand: var(--sd-brand);
+  --color-brand-hover: var(--sd-brand-hover);
+  --color-brand-fg: var(--sd-brand-fg);
+  --color-brand-soft: var(--sd-brand-soft);
+  --color-brand-border: var(--sd-brand-border);
+  --color-brand-text: var(--sd-brand-text);
+  --color-brand-glow: var(--sd-brand-glow);
+}
+
+@layer base {
+  :root,
+  html[data-accent="cobalt"] {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Default Theme: Cobalt Tactical Blue */
+    --sd-brand: #0369a1;
+    --sd-brand-hover: #0284c7;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: #f0f9ff;
+    --sd-brand-border: #bae6fd;
+    --sd-brand-text: #0369a1;
+    --sd-brand-glow: rgba(14, 165, 233, 0.28);
+
+    --sf-brand: var(--sd-brand);
+    --sf-brand-hover: var(--sd-brand-hover);
+    --sf-scrollbar-thumb: rgba(148, 163, 184, 0.42);
+    --sf-scrollbar-thumb-hover: rgba(100, 116, 139, 0.62);
+    --sf-scrollbar-track: transparent;
+
+    color-scheme: light;
+    scrollbar-color: var(--sf-scrollbar-thumb) var(--sf-scrollbar-track);
+  }
+
+  html.dark,
+  html.dark[data-accent="cobalt"] {
+    --sd-brand: #0284c7;
+    --sd-brand-hover: #38bdf8;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: rgba(12, 74, 110, 0.45);
+    --sd-brand-border: rgba(56, 189, 248, 0.35);
+    --sd-brand-text: #38bdf8;
+    --sd-brand-glow: rgba(56, 189, 248, 0.32);
+
+    --sf-scrollbar-thumb: rgba(100, 116, 139, 0.48);
+    --sf-scrollbar-thumb-hover: rgba(148, 163, 184, 0.65);
+    color-scheme: dark;
+  }
+
+  /* Theme: SecDeck Radar Green */
+  html[data-accent="radar"] {
+    --sd-brand: #047857;
+    --sd-brand-hover: #059669;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: #ecfdf5;
+    --sd-brand-border: #a7f3d0;
+    --sd-brand-text: #047857;
+    --sd-brand-glow: rgba(16, 185, 129, 0.28);
+  }
+  html.dark[data-accent="radar"] {
+    --sd-brand: #10b981;
+    --sd-brand-hover: #34d399;
+    --sd-brand-fg: #022c22;
+    --sd-brand-soft: rgba(6, 78, 59, 0.42);
+    --sd-brand-border: rgba(16, 185, 129, 0.35);
+    --sd-brand-text: #34d399;
+    --sd-brand-glow: rgba(52, 211, 153, 0.32);
+  }
+
+  /* Theme: Amber Red-Team Alert */
+  html[data-accent="amber"] {
+    --sd-brand: #b45309;
+    --sd-brand-hover: #d97706;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: #fffbeb;
+    --sd-brand-border: #fde68a;
+    --sd-brand-text: #b45309;
+    --sd-brand-glow: rgba(245, 158, 11, 0.28);
+  }
+  html.dark[data-accent="amber"] {
+    --sd-brand: #f59e0b;
+    --sd-brand-hover: #fbbf24;
+    --sd-brand-fg: #1c1917;
+    --sd-brand-soft: rgba(120, 53, 15, 0.42);
+    --sd-brand-border: rgba(245, 158, 11, 0.35);
+    --sd-brand-text: #fbbf24;
+    --sd-brand-glow: rgba(251, 191, 36, 0.32);
+  }
+
+  /* Theme: Violet AI Orchestration */
+  html[data-accent="violet"] {
+    --sd-brand: #6d28d9;
+    --sd-brand-hover: #7c3aed;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: #f5f3ff;
+    --sd-brand-border: #ddd6fe;
+    --sd-brand-text: #6d28d9;
+    --sd-brand-glow: rgba(139, 92, 246, 0.28);
+  }
+  html.dark[data-accent="violet"] {
+    --sd-brand: #8b5cf6;
+    --sd-brand-hover: #a78bfa;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: rgba(76, 29, 149, 0.45);
+    --sd-brand-border: rgba(167, 139, 250, 0.35);
+    --sd-brand-text: #a78bfa;
+    --sd-brand-glow: rgba(167, 139, 250, 0.32);
+  }
+
+  /* Theme: Graphite Monochrome */
+  html[data-accent="graphite"] {
+    --sd-brand: #1e293b;
+    --sd-brand-hover: #334155;
+    --sd-brand-fg: #ffffff;
+    --sd-brand-soft: #f1f5f9;
+    --sd-brand-border: #cbd5e1;
+    --sd-brand-text: #0f172a;
+    --sd-brand-glow: rgba(100, 116, 139, 0.26);
+  }
+  html.dark[data-accent="graphite"] {
+    --sd-brand: #e2e8f0;
+    --sd-brand-hover: #f8fafc;
+    --sd-brand-fg: #0f172a;
+    --sd-brand-soft: rgba(51, 65, 85, 0.55);
+    --sd-brand-border: rgba(148, 163, 184, 0.35);
+    --sd-brand-text: #f1f5f9;
+    --sd-brand-glow: rgba(226, 232, 240, 0.26);
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--sf-scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--sf-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--sf-scrollbar-thumb-hover);
+  }
+}
+
+@keyframes sf-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.sf-progress-bar {
+  animation: sf-indeterminate 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(1px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "conversations" ADD COLUMN "task_progress" jsonb;

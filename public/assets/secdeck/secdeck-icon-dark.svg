@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="544" height="600" viewBox="-32 -32 544 600" role="img" aria-labelledby="secdeck-blue-fade-title">
+  <title id="secdeck-blue-fade-title">SecDeck Blue Shield</title>
+  <defs>
+    <clipPath id="blue-shield-outline">
+      <path d="M240 0 480 112V296C480 361 459 403 416 440C366 483 296 508 240 536C184 508 114 483 64 440C21 403 0 361 0 296V112Z"/>
+    </clipPath>
+    <linearGradient id="blue-shield-roof-light" x1="112" y1="54" x2="155" y2="151" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#74f2ff"/>
+      <stop offset=".55" stop-color="#1ed8f9"/>
+      <stop offset="1" stop-color="#00b4ee"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-roof" x1="240" y1="14" x2="462" y2="171" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#04c9f5"/>
+      <stop offset=".52" stop-color="#049ff4"/>
+      <stop offset="1" stop-color="#1470f3"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-roof-fold" x1="462" y1="135" x2="402" y2="299" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#236cf7"/>
+      <stop offset=".56" stop-color="#214fe8"/>
+      <stop offset="1" stop-color="#0c298f"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-base-light" x1="0" y1="318" x2="240" y2="492" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#03c9f4"/>
+      <stop offset=".57" stop-color="#049ef4"/>
+      <stop offset="1" stop-color="#1464ee"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-base" x1="404" y1="360" x2="258" y2="534" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#193edc"/>
+      <stop offset=".49" stop-color="#1755eb"/>
+      <stop offset="1" stop-color="#0d9ff7"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-band" x1="5" y1="117" x2="444" y2="369" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#64eaff"/>
+      <stop offset=".22" stop-color="#0ccdf6"/>
+      <stop offset=".53" stop-color="#049ef5"/>
+      <stop offset=".82" stop-color="#196bf7"/>
+      <stop offset="1" stop-color="#245ced"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-fade-up" x1="0" y1="0" x2="0" y2="-52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#13b8f2" stop-opacity=".20"/>
+      <stop offset=".50" stop-color="#13b8f2" stop-opacity=".075"/>
+      <stop offset=".82" stop-color="#13b8f2" stop-opacity=".015"/>
+      <stop offset="1" stop-color="#13b8f2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-fade-down" x1="0" y1="0" x2="0" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2665f1" stop-opacity=".20"/>
+      <stop offset=".50" stop-color="#2665f1" stop-opacity=".075"/>
+      <stop offset=".82" stop-color="#2665f1" stop-opacity=".015"/>
+      <stop offset="1" stop-color="#2665f1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-fade-left-edge" x1="70" y1="0" x2="88" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="blue-shield-fade-right-edge" x1="410" y1="0" x2="392" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="blue-shield-fade-edges" x="-4" y="160" width="488" height="208" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+      <path fill="url(#blue-shield-fade-left-edge)" d="M-4 246H88V368H-4Z"/>
+      <path fill="url(#blue-shield-fade-right-edge)" d="M392 160H484V282H392Z"/>
+    </mask>
+  </defs>
+  <g clip-path="url(#blue-shield-outline)">
+    <g mask="url(#blue-shield-fade-edges)">
+      <path fill="url(#blue-shield-fade-up)" d="M-4-52H88V6H-4Z" transform="matrix(1 .512295 0 1 0 307.049)"/>
+      <path fill="url(#blue-shield-fade-down)" d="M392-6H484V52H392Z" transform="matrix(1 .521739 0 1 0 -27.522)"/>
+    </g>
+    <path fill="url(#blue-shield-roof-fold)" d="M392 173 484 104V225L392 177Z"/>
+    <path fill="url(#blue-shield-roof-light)" d="M-4 110 241-2V106L108 168-4 177Z"/>
+    <path fill="url(#blue-shield-roof)" d="M240-2 484 110 392 177 240 106Z"/>
+    <path fill="url(#blue-shield-base-light)" d="M-4 305 240 430 445 322 484 352V540H-4Z"/>
+    <path fill="url(#blue-shield-base)" d="M240 430 445 322 484 352V540H240Z"/>
+    <path fill="url(#blue-shield-band)" d="M-4 110 484 307V409L-4 223Z"/>
+  </g>
+</svg>

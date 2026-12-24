@@ -1,0 +1,15 @@
+{
+  "name": "@sentinelforge/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./config": "./src/config.ts",
+    "./crypto": "./src/crypto.ts",
+    "./internal": "./src/internal.ts",
+    "./workspaces": "./src/workspaces.ts"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "zod": "4.6.7"
+  }
+}
