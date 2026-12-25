@@ -478,6 +478,9 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
   const consumedRef = useRef<string | null>(null);
   const manualNewThreadRef = useRef<boolean>(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const submittingRef = useRef<boolean>(false);
+  const activeThreadKeyRef = useRef<string | null>(activeThreadKey);
+  activeThreadKeyRef.current = activeThreadKey;
   const { onCompositionStart, onCompositionEnd, isImeEvent } = useImeGuard();
 
   useEffect(() => {
@@ -600,6 +603,9 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
 
   const loadThreadMessages = useCallback(
     async (threadKey: string) => {
+      if (submittingRef.current && threadKey === activeThreadKeyRef.current) {
+        return;
+      }
       setLoading(true);
       try {
         const res = await apiClient.get<{
@@ -607,6 +613,8 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
           data?: ApiSideQuestionItem[];
           contextMeta?: ApiSideQuestionContextMeta;
         }>(`/api/v1/side-questions/${encodeURIComponent(threadKey)}`);
+        if (threadKey !== activeThreadKeyRef.current) return;
+        if (submittingRef.current) return;
         const nextItems = res.items ?? res.data ?? [];
         setItems(nextItems);
         writeCachedItems(threadKey, nextItems);
@@ -614,6 +622,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
           setContextMeta(res.contextMeta);
         }
       } catch (err) {
+        if (threadKey !== activeThreadKeyRef.current) return;
         const msg = err instanceof ApiError ? err.message : '加载旁路问答历史失败';
         onToast({ variant: 'error', title: '加载失败', message: msg });
       } finally {
@@ -637,7 +646,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
         if (res.contextMeta) {
           setContextMeta(res.contextMeta);
         }
-        if (opts?.autoSelectLatest && !manualNewThreadRef.current) {
+        if (opts?.autoSelectLatest && !manualNewThreadRef.current && !submittingRef.current) {
           const cached = readCachedActiveThread(targetScopeKey);
           const matchedCached = cached && list.some((t) => t.sessionKey === cached);
           if (matchedCached && cached) {
@@ -668,8 +677,18 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
     setPendingAttachments([]);
     setModelOverrideKey(readCachedModelOverride(scopeKey));
 
-    const initialKey = readCachedActiveThread(scopeKey) ?? generateThreadKey(scopeKey);
-    setActiveThreadKey(initialKey);
+    // Reuse current activeThreadKey if it already belongs to this scope (prevents generating a
+    // second key on mount while initialQuestion starts streaming on the first key).
+    const currentKey = activeThreadKeyRef.current;
+    const currentMatchesScope =
+      Boolean(currentKey) &&
+      (currentKey === scopeKey || currentKey!.startsWith(`${scopeKey}::t-`));
+    const initialKey = currentMatchesScope
+      ? currentKey!
+      : (readCachedActiveThread(scopeKey) ?? generateThreadKey(scopeKey));
+    if (initialKey !== currentKey) {
+      setActiveThreadKey(initialKey);
+    }
     setItems(readCachedItems(initialKey));
     setDraft(readCachedDraft(initialKey));
     void loadThreads(scopeKey, { autoSelectLatest: true });
@@ -893,6 +912,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
       const displayQuestion =
         composedQuestion || `请分析我上传的 ${readyAttachments.length} 个附件内容。`;
       setHistoryOpen(false);
+      submittingRef.current = true;
       setSubmitting(true);
       manualNewThreadRef.current = false;
       writeCachedActiveThread(scopeKey, activeThreadKey);
@@ -1228,6 +1248,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
           abortControllerRef.current = null;
         }
         setLiveStream((prev) => (prev?.itemId === optimisticId ? null : prev));
+        submittingRef.current = false;
         setSubmitting(false);
       }
     },
