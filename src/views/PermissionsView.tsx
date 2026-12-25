@@ -11,6 +11,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
@@ -146,6 +147,30 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
   const [resettingPwd, setResettingPwd] = useState(false);
   const [copiedTempPwd, setCopiedTempPwd] = useState(false);
   const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
+  const [actionMenu, setActionMenu] = useState<{
+    member: ApiMember;
+    top: number;
+    right: number;
+    openUp: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!actionMenu) return;
+    const close = () => setActionMenu(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('click', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [actionMenu]);
 
   // Create / Edit Role Modal
   const [roleModal, setRoleModal] = useState<{
@@ -647,7 +672,7 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="按姓名、邮箱或 ID 筛选..."
+                        placeholder="按姓名或邮箱筛选..."
                         className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[12px]"
                       />
                     </div>
@@ -671,13 +696,13 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-[12px]">
                     <thead>
-                      <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold">
+                      <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold whitespace-nowrap">
                         <th className="py-3 px-4">成员信息</th>
                         <th className="py-3 px-3">邮箱</th>
                         <th className="py-3 px-3">绑定角色</th>
                         <th className="py-3 px-3">账户状态</th>
                         <th className="py-3 px-3">创建时间</th>
-                        <th className="py-3 px-4 text-right">治理操作</th>
+                        <th className="py-3 px-4 text-right">操作</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -685,6 +710,7 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
                         const boundRole = roleMap[m.roleId];
                         const roleLabel = boundRole?.name || m.roleId;
                         const isSelf = identity?.user.id === m.id;
+                        const isMenuOpen = actionMenu?.member.id === m.id;
                         return (
                           <tr
                             key={m.id}
@@ -692,30 +718,25 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
                           >
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-brand text-brand-fg font-bold flex items-center justify-center text-[12px] shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-brand text-brand-fg font-bold flex items-center justify-center text-[12px] shrink-0">
                                   {getInitialChar(m.name, m.email)}
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <span>{m.name}</span>
-                                    {isSelf && (
-                                      <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-brand-text dark:text-sky-300 text-[10px]">
-                                        当前账号
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-[11px] font-mono text-slate-400">
-                                    {m.id}
-                                  </div>
+                                <div className="min-w-0 font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                  <span className="truncate">{m.name}</span>
+                                  {isSelf && (
+                                    <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-brand-text dark:text-sky-300 text-[10px] font-medium shrink-0">
+                                      当前账号
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3.5 px-3 font-mono text-slate-700 dark:text-slate-200">
+                            <td className="py-3.5 px-3 font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
                               {m.email}
                             </td>
-                            <td className="py-3.5 px-3">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${getRoleBadgeClass(
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap ${getRoleBadgeClass(
                                   m.roleId
                                 )}`}
                               >
@@ -723,90 +744,60 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
                                 <span>{roleLabel}</span>
                               </span>
                             </td>
-                            <td className="py-3.5 px-3">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               {m.banned ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-semibold">
-                                  <Ban className="w-3 h-3" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-semibold whitespace-nowrap">
+                                  <Ban className="w-3 h-3 shrink-0" />
                                   已停用
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
-                                  <CheckCircle2 className="w-3 h-3" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold whitespace-nowrap">
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
                                   正常
                                 </span>
                               )}
                             </td>
-                            <td className="py-3.5 px-3 font-mono text-[11px] text-slate-500">
+                            <td className="py-3.5 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">
                               {formatRelativeTime(m.createdAt)}
                             </td>
-                            <td className="py-3.5 px-4 text-right">
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => openEditMemberModal(m)}
-                                  className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-brand-text dark:text-sky-400 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                  className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-brand-text dark:text-sky-400 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                                 >
                                   <Edit3 className="w-3 h-3" />
                                   <span>编辑</span>
                                 </button>
-                                {canManage && !isSelf && !m.banned && !identity?.impersonation?.active && (
-                                  <button
-                                    type="button"
-                                    disabled={impersonatingId === m.id}
-                                    onClick={() => void handleImpersonateMember(m)}
-                                    className="h-7 px-2 rounded-lg border border-amber-200 dark:border-amber-800/80 bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                                    title="以该成员身份临时模拟登录（1小时有效，全程审计）"
-                                  >
-                                    <UserCheck className="w-3 h-3" />
-                                    <span>{impersonatingId === m.id ? '切换中...' : '模拟登录'}</span>
-                                  </button>
-                                )}
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setShowResetPwd(false);
-                                    setCopiedTempPwd(false);
-                                    setResetPwdModal({ member: m, password: '', generatedPassword: null });
+                                  aria-label="更多操作"
+                                  aria-expanded={isMenuOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isMenuOpen) {
+                                      setActionMenu(null);
+                                      return;
+                                    }
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const openUp = window.innerHeight - rect.bottom < 200;
+                                    setActionMenu({
+                                      member: m,
+                                      top: openUp ? rect.top - 6 : rect.bottom + 6,
+                                      right: Math.max(12, window.innerWidth - rect.right),
+                                      openUp,
+                                    });
                                   }}
-                                  className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                                  title="重置登录密码或生成随机临时密码"
+                                  className={`h-7 w-7 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                                    isMenuOpen
+                                      ? 'border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/60 text-brand-text dark:text-sky-300'
+                                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                  }`}
+                                  title="更多操作"
                                 >
-                                  <KeyRound className="w-3 h-3" />
-                                  <span>改密</span>
+                                  <MoreHorizontal className="w-3.5 h-3.5" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRevokeSessions(m)}
-                                  className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-slate-500 hover:text-amber-600 inline-flex items-center gap-1 cursor-pointer"
-                                  title="吊销该成员全部登录会话"
-                                >
-                                  <LogOut className="w-3 h-3" />
-                                  <span>下线</span>
-                                </button>
-                                {!isSelf && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleBan(m)}
-                                    className={`h-7 px-2 rounded-lg border text-[11px] inline-flex items-center gap-1 cursor-pointer ${
-                                      m.banned
-                                        ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-                                        : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-                                    }`}
-                                    title={m.banned ? '解除停用' : '停用账号'}
-                                  >
-                                    {m.banned ? (
-                                      <>
-                                        <UserCheck className="w-3 h-3" />
-                                        <span>启用</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Ban className="w-3 h-3" />
-                                        <span>停用</span>
-                                      </>
-                                    )}
-                                  </button>
-                                )}
                               </div>
                             </td>
                           </tr>
@@ -1314,6 +1305,98 @@ export const PermissionsView: React.FC<PermissionsViewProps> = ({
           </div>
         </div>
       )}
+
+      {actionMenu && (() => {
+        const m = actionMenu.member;
+        const isSelf = identity?.user.id === m.id;
+        const canImpersonate = canManage && !isSelf && !m.banned && !identity?.impersonation?.active;
+        return (
+          <div
+            role="menu"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: actionMenu.top,
+              right: actionMenu.right,
+              transform: actionMenu.openUp ? 'translateY(-100%)' : undefined,
+            }}
+            className="z-50 w-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 text-[12px]"
+          >
+            {canImpersonate && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={impersonatingId === m.id}
+                onClick={() => {
+                  setActionMenu(null);
+                  void handleImpersonateMember(m);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 disabled:opacity-50 cursor-pointer"
+                title="以该成员身份临时模拟登录（1小时有效，全程审计）"
+              >
+                <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>{impersonatingId === m.id ? '切换中...' : '模拟登录'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setActionMenu(null);
+                setShowResetPwd(false);
+                setCopiedTempPwd(false);
+                setResetPwdModal({ member: m, password: '', generatedPassword: null });
+              }}
+              className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <span>重置密码</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setActionMenu(null);
+                void handleRevokeSessions(m);
+              }}
+              className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <span>强制下线</span>
+            </button>
+            {!isSelf && (
+              <>
+                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setActionMenu(null);
+                    void handleToggleBan(m);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left flex items-center gap-2 cursor-pointer ${
+                    m.banned
+                      ? 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                      : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                  }`}
+                >
+                  {m.banned ? (
+                    <>
+                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>启用账号</span>
+                    </>
+                  ) : (
+                    <>
+                      <Ban className="w-3.5 h-3.5 shrink-0" />
+                      <span>停用账号</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+        );
+      })()}
     </SystemPageContainer>
   );
 };
