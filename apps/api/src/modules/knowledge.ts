@@ -63,7 +63,26 @@ export async function knowledgeRoutes(app: FastifyInstance, services: Services) 
       if (query.view === 'overview') {
         const [records, counts, factCounts, findingCounts] = await Promise.all([
           db
-            .select()
+            .select({
+              id: findings.id,
+              project_id: findings.project_id,
+              conversation_id: findings.conversation_id,
+              run_id: findings.run_id,
+              title: findings.title,
+              description: findings.description,
+              severity: findings.severity,
+              status: findings.status,
+              type: findings.type,
+              target: findings.target,
+              remark: findings.remark,
+              evidence_version: findings.evidence_version,
+              report_evidence_version: findings.report_evidence_version,
+              node_id: findings.node_id,
+              conversation_tag: findings.conversation_tag,
+              task_tag: findings.task_tag,
+              created_at: findings.created_at,
+              updated_at: findings.updated_at,
+            })
             .from(findings)
             .where(
               and(

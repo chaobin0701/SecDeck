@@ -68,6 +68,10 @@ export interface ProjectRecord {
   remark?: string;
   updatedText: string;
   archived: boolean;
+  findingsCount?: number;
+  highCritFindingsCount?: number;
+  factsCount?: number;
+  sessionsCount?: number;
   createdBy?: string;
   createdAt?: string;
   updatedAt?: string;

@@ -76,22 +76,77 @@ export async function projectRoutes(app: FastifyInstance, { db, config }: Servic
           .where(where),
       ]);
       const projectIds = rows.map((row) => row.id);
-      const membershipRows = projectIds.length
-        ? await db
-            .select({ projectId: projectMembers.projectId, userId: projectMembers.userId })
-            .from(projectMembers)
-            .where(inArray(projectMembers.projectId, projectIds))
-        : [];
+      const [membershipRows, findingAggRows, factAggRows, sessionAggRows] = projectIds.length
+        ? await Promise.all([
+            db
+              .select({ projectId: projectMembers.projectId, userId: projectMembers.userId })
+              .from(projectMembers)
+              .where(inArray(projectMembers.projectId, projectIds)),
+            db
+              .select({
+                projectId: findings.project_id,
+                total: sql<number>`count(*)::int`,
+                highCrit: sql<number>`count(*) filter (where ${findings.severity} in ('critical', 'high') and ${findings.status} in ('open', 'confirmed'))::int`,
+              })
+              .from(findings)
+              .where(inArray(findings.project_id, projectIds))
+              .groupBy(findings.project_id),
+            db
+              .select({
+                projectId: projectFacts.project_id,
+                total: sql<number>`count(*)::int`,
+              })
+              .from(projectFacts)
+              .where(
+                and(
+                  inArray(projectFacts.project_id, projectIds),
+                  eq(projectFacts.status, 'active'),
+                ),
+              )
+              .groupBy(projectFacts.project_id),
+            db
+              .select({
+                projectId: conversations.projectId,
+                total: sql<number>`count(*)::int`,
+              })
+              .from(conversations)
+              .where(
+                and(
+                  inArray(conversations.projectId, projectIds),
+                  eq(conversations.archived, false),
+                ),
+              )
+              .groupBy(conversations.projectId),
+          ])
+        : [[], [], [], []];
       const membersByProject = new Map<string, string[]>();
       for (const item of membershipRows) {
         const list = membersByProject.get(item.projectId) ?? [];
         list.push(item.userId);
         membersByProject.set(item.projectId, list);
       }
-      const data = rows.map((row) => ({
-        ...row,
-        memberIds: membersByProject.get(row.id) ?? [],
-      }));
+      const findingsByProject = new Map(
+        findingAggRows.map((item) => [item.projectId, item]),
+      );
+      const factsByProject = new Map(
+        factAggRows.map((item) => [item.projectId, item.total]),
+      );
+      const sessionsByProject = new Map(
+        sessionAggRows
+          .filter((item): item is { projectId: string; total: number } => Boolean(item.projectId))
+          .map((item) => [item.projectId, item.total]),
+      );
+      const data = rows.map((row) => {
+        const findingAgg = findingsByProject.get(row.id);
+        return {
+          ...row,
+          memberIds: membersByProject.get(row.id) ?? [],
+          findingsCount: findingAgg?.total ?? 0,
+          highCritFindingsCount: findingAgg?.highCrit ?? 0,
+          factsCount: factsByProject.get(row.id) ?? 0,
+          sessionsCount: sessionsByProject.get(row.id) ?? 0,
+        };
+      });
       return { data, total: count[0].total, page: query.page, pageSize: query.pageSize };
     },
   );

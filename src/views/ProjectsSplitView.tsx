@@ -223,15 +223,30 @@ export const ProjectsSplitView: React.FC<ProjectsSplitViewProps> = ({
   const [showArchived, setShowArchived] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<'all' | 'mine' | 'private'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(projectIdParam ?? null);
+  const [loadedKnowledgeIds, setLoadedKnowledgeIds] = useState<Set<string>>(() => new Set());
   useEffect(() => {
     if (!selectedId) return;
-    void onLoadProjectKnowledge(selectedId).catch((error) =>
-      onToast({
-        title: '项目知识加载失败',
-        message: error instanceof Error ? error.message : '请重试',
-        variant: 'error',
-      }),
-    );
+    let alive = true;
+    void onLoadProjectKnowledge(selectedId)
+      .then(() => {
+        if (!alive) return;
+        setLoadedKnowledgeIds((prev) => {
+          if (prev.has(selectedId)) return prev;
+          const next = new Set(prev);
+          next.add(selectedId);
+          return next;
+        });
+      })
+      .catch((error) =>
+        onToast({
+          title: '项目知识加载失败',
+          message: error instanceof Error ? error.message : '请重试',
+          variant: 'error',
+        }),
+      );
+    return () => {
+      alive = false;
+    };
   }, [selectedId, onLoadProjectKnowledge, onToast]);
 
   const REPORT_KEEP_SIDEBAR_KEY = 'sd_report_keep_project_sidebar_open';
@@ -471,14 +486,29 @@ export const ProjectsSplitView: React.FC<ProjectsSplitViewProps> = ({
     };
   }, [selectedProject?.id]);
 
-  // Per-project counts map for left sidebar
+  // Per-project counts map for left sidebar:
+  // Use live in-memory records for projects whose knowledge has been loaded,
+  // and fall back to server-aggregated counts from /api/v1/projects for unloaded projects.
   const sidebarMetrics = useMemo(() => {
     const map = new Map<
       string,
       { vulns: number; highCrit: number; facts: number; sessions: number }
     >();
-    projects.forEach((p) => map.set(p.id, { vulns: 0, highCrit: 0, facts: 0, sessions: 0 }));
+    const hasLiveData = new Set<string>(loadedKnowledgeIds);
+    vulns.forEach((v) => hasLiveData.add(v.project_id));
+    facts.forEach((f) => hasLiveData.add(f.project_id));
+
+    projects.forEach((p) => {
+      const useLive = hasLiveData.has(p.id);
+      map.set(p.id, {
+        vulns: useLive ? 0 : (p.findingsCount ?? 0),
+        highCrit: useLive ? 0 : (p.highCritFindingsCount ?? 0),
+        facts: useLive ? 0 : (p.factsCount ?? 0),
+        sessions: sessions.length > 0 ? 0 : (p.sessionsCount ?? 0),
+      });
+    });
     vulns.forEach((v) => {
+      if (!hasLiveData.has(v.project_id)) return;
       const m = map.get(v.project_id);
       if (!m) return;
       m.vulns += 1;
@@ -490,17 +520,19 @@ export const ProjectsSplitView: React.FC<ProjectsSplitViewProps> = ({
       }
     });
     facts.forEach((f) => {
-      if (f.status !== 'active') return;
+      if (f.status !== 'active' || !hasLiveData.has(f.project_id)) return;
       const m = map.get(f.project_id);
       if (m) m.facts += 1;
     });
-    sessions.forEach((s) => {
-      if (!s.projectId) return;
-      const m = map.get(s.projectId);
-      if (m) m.sessions += 1;
-    });
+    if (sessions.length > 0) {
+      sessions.forEach((s) => {
+        if (!s.projectId) return;
+        const m = map.get(s.projectId);
+        if (m) m.sessions += 1;
+      });
+    }
     return map;
-  }, [projects, vulns, facts, sessions]);
+  }, [projects, vulns, facts, sessions, loadedKnowledgeIds]);
 
   const projectVulns = useMemo(
     () =>

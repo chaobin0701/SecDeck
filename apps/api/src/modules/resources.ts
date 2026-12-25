@@ -263,13 +263,32 @@ export async function resourceRoutes(app: FastifyInstance, services: Services) {
     }
   });
 
+  const resourceListQuery = z.object({
+    view: z.enum(['full', 'summary']).default('full'),
+  });
+
   app.get(
     '/api/v1/resources/:kind',
-    { schema: { tags: ['Resources'], params: resourceParams } },
+    { schema: { tags: ['Resources'], params: resourceParams, querystring: resourceListQuery } },
     async (request) => {
       requirePermission(request, 'projects:read');
       const { kind } = resourceParams.parse(request.params);
+      const { view } = resourceListQuery.parse(request.query);
       const records = await db.select().from(resources).where(eq(resources.kind, kind)).orderBy(resources.createdAt);
+      if (kind === 'skills' && view === 'summary') {
+        return {
+          data: records.map((record) => {
+            const parsed = skillConfigSchema.parse(record.config);
+            return {
+              ...record,
+              config: {
+                ...parsed,
+                instructions: '',
+              },
+            };
+          }),
+        };
+      }
       if (kind === 'mcp')
         return {
           data: await Promise.all(
@@ -289,6 +308,21 @@ export async function resourceRoutes(app: FastifyInstance, services: Services) {
         return { ...(await publicResource(record, skillStore)), availability: { available, dependency, path: dependency ? capabilities?.programs[dependency] ?? null : null, status: available ? 'available' : capabilities ? 'not_installed' : 'unavailable' } };
       })) };
 
+    },
+  );
+  app.get(
+    '/api/v1/resources/:kind/:id',
+    { schema: { tags: ['Resources'], params: resourceParams.required() } },
+    async (request) => {
+      requirePermission(request, 'projects:read');
+      const { kind, id } = resourceParams.required().parse(request.params);
+      const [record] = await db
+        .select()
+        .from(resources)
+        .where(and(eq(resources.kind, kind), eq(resources.id, id)));
+      if (!record) throw new HttpError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+      const runtime = kind === 'mcp' ? mcp().getRuntimeStatus(record.id) : undefined;
+      return publicResource(record, skillStore, runtime);
     },
   );
   app.get(

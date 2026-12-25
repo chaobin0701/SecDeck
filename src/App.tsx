@@ -498,7 +498,7 @@ export default function App() {
           )}&to=${encodeURIComponent(now.toISOString())}`
         ),
         apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/agents'),
-        apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/skills'),
+        apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/skills?view=summary'),
         apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/tools'),
         apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/mcp'),
         hasPermission(me, 'audit:read')
@@ -622,7 +622,7 @@ export default function App() {
   const refreshResources = useCallback(async () => {
     const [agentsRes, skillsRes, toolsRes, mcpRes] = await Promise.allSettled([
       apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/agents'),
-      apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/skills'),
+      apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/skills?view=summary'),
       apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/tools'),
       apiClient.get<{ data: ApiResource[] } | ApiResource[]>('/api/v1/resources/mcp'),
     ]);

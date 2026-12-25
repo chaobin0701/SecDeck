@@ -1077,7 +1077,8 @@ export const builtinTools = [
         target: { type: 'string' },
         evidence: {
           type: 'string',
-          description: '精炼的核心证据摘要（关键请求/响应行、PoC、结论）；超出 12000 字符将被截断，大报文走 evidenceFiles。',
+          description:
+            '精炼的核心证据摘要（≤12000 字符，超长完整报文请走 evidenceFiles）。请使用标准 Markdown 分节编写：每个验证步骤/对照实验用 `### 1. ...` 小标题区分并保留空行；HTTP 报文、JSON 或命令输出放进 ```http / ```json / ```text 代码块；关键结论用简洁要点列出。',
         },
         evidenceFiles: {
           type: 'array',
@@ -1498,7 +1499,12 @@ export const builtinTools = [
         severity: { type: 'string', enum: ['critical', 'high', 'medium', 'low', 'info'] },
         status: { type: 'string', enum: ['open', 'confirmed', 'fixed', 'ignored', 'false_positive'] },
         target: { type: 'string', maxLength: 2048 },
-        evidence: { type: 'string', maxLength: 200000 },
+        evidence: {
+          type: 'string',
+          maxLength: 200000,
+          description:
+            '使用标准 Markdown 分节编写的核心验证证据（`### 1. ...` 小标题 + 空行分隔 + 代码块包裹报文/命令输出）；完整大报文请走 evidenceFiles。',
+        },
         evidenceFiles: {
           type: 'array',
           items: { type: 'string', minLength: 1 },

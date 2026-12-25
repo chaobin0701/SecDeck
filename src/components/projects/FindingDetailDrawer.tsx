@@ -93,6 +93,27 @@ const ALL_LIFECYCLE_STATUSES: VulnerabilityStatus[] = [
   'risk_accepted',
 ];
 
+/**
+ * Legacy plain-text evidence compatibility:
+ * - If text already contains Markdown headings or fenced code blocks, pass through untouched.
+ * - Otherwise, promote standalone lines like `【1. ...】` or `[1. ...]` into `### 1. ...` headings
+ *   with surrounding blank lines for readable visual separation.
+ */
+function formatEvidenceMarkdown(raw: string): string {
+  const text = raw.replace(/\r\n/g, '\n').trim();
+  if (!text) return '';
+  if (/^#{1,4}\s/m.test(text) || /^```/m.test(text)) {
+    return text;
+  }
+  return text
+    .replace(/^[ \t]*(?:【([^】\n]{1,120})】|\[(\d+[.、)）]?[^\]\n]{1,120})\])[ \t]*$/gm, (_, zh, en) => {
+      const heading = (zh || en || '').trim();
+      return `\n### ${heading}\n`;
+    })
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 const VERDICT_META: Record<ApiFindingRetest['verdict'], { label: string; cls: string }> = {
   pending: { label: '待结论', cls: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' },
   reproduced: { label: '仍可复现', cls: 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300' },
@@ -775,7 +796,7 @@ export const FindingDetailContent: React.FC<FindingDetailContentProps> = ({
                     验证证据 (v{detail.evidence_version ?? 1})
                   </div>
                   <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-4 text-[12.5px] text-slate-800 dark:text-slate-200">
-                    <MarkdownRenderer content={detail.evidence} />
+                    <MarkdownRenderer content={formatEvidenceMarkdown(detail.evidence)} />
                   </div>
                 </div>
               )}

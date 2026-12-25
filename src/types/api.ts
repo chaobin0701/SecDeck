@@ -178,6 +178,10 @@ export interface ApiProject {
   remark: string;
   createdBy: string;
   archived: boolean;
+  findingsCount?: number;
+  highCritFindingsCount?: number;
+  factsCount?: number;
+  sessionsCount?: number;
   createdAt: string;
   updatedAt: string;
 }

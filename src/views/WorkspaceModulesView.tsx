@@ -733,7 +733,32 @@ export const WorkspaceModulesView: React.FC<WorkspaceModulesViewProps> = ({
     setSelectedSkillPath(selectedSkill.entrypoint || 'SKILL.md');
     setSkillFile(null);
     setSkillDeleteCandidate(null);
-  }, [selectedSkill]);
+
+    // Skills list is loaded in summary mode (without full instructions);
+    // hydrate full instructions on demand when viewing/editing a skill.
+    if (activeRoute === 'skills' && !selectedSkill.instructions) {
+      let alive = true;
+      const skillId = selectedSkill.id;
+      void apiClient
+        .get<ApiResource>(`/api/v1/resources/skills/${encodeURIComponent(skillId)}`)
+        .then((full) => {
+          if (!alive) return;
+          const cfg = (full.config || {}) as Record<string, unknown>;
+          const fullInstructions =
+            typeof cfg.instructions === 'string' ? cfg.instructions : '';
+          if (!fullInstructions) return;
+          setSkillDraft((prev) =>
+            prev && !prev.instructions ? { ...prev, instructions: fullInstructions } : prev
+          );
+        })
+        .catch(() => {
+          /* ignore background hydration failure */
+        });
+      return () => {
+        alive = false;
+      };
+    }
+  }, [selectedSkill, activeRoute]);
 
   const loadSkillFile = useCallback(async (skillId: string, filePath: string) => {
     setSkillFileLoading(true);
