@@ -39,56 +39,13 @@ interface SidebarGroup {
 
 const SYSTEM_MENU_GROUPS: SidebarGroup[] = [
   {
-    title: '系统治理',
+    title: 'AI 与能力编排',
     items: [
-      {
-        route: 'settings-permissions',
-        label: '权限治理',
-        icon: <UserCheck className="w-4 h-4" />,
-        requiredPermission: 'members:manage',
-      },
-      {
-        route: 'settings-archived-sessions',
-        label: '已归档对话',
-        icon: <Archive className="w-4 h-4" />,
-      },
-      {
-        route: 'settings-storage',
-        label: '存储管理',
-        icon: <Database className="w-4 h-4" />,
-        requiredPermission: 'platform:manage',
-      },
-      {
-        route: 'settings-usage',
-        label: '模型用量',
-        icon: <Activity className="w-4 h-4" />,
-      },
-      {
-        route: 'settings-audit',
-        label: '系统审计日志',
-        icon: <FileText className="w-4 h-4" />,
-        requiredPermission: 'audit:read',
-      },
       {
         route: 'settings-providers',
         label: '模型服务商',
         icon: <Sliders className="w-4 h-4" />,
         requiredPermission: 'providers:manage',
-      },
-    ],
-  },
-  {
-    title: '能力编排',
-    items: [
-      {
-        route: 'mcp',
-        label: 'MCP 服务',
-        icon: <Layers className="w-4 h-4" />,
-      },
-      {
-        route: 'skills',
-        label: '技能管理',
-        icon: <Sparkles className="w-4 h-4" />,
       },
       {
         route: 'agents',
@@ -96,19 +53,19 @@ const SYSTEM_MENU_GROUPS: SidebarGroup[] = [
         icon: <Cpu className="w-4 h-4" />,
       },
       {
+        route: 'skills',
+        label: '技能管理',
+        icon: <Sparkles className="w-4 h-4" />,
+      },
+      {
+        route: 'mcp',
+        label: 'MCP 服务',
+        icon: <Layers className="w-4 h-4" />,
+      },
+      {
         route: 'tools',
         label: 'Tool 基础工具',
         icon: <Wrench className="w-4 h-4" />,
-      },
-      {
-        route: 'report-templates',
-        label: '报告模板',
-        icon: <FileText className="w-4 h-4" />,
-      },
-      {
-        route: 'settings-project-templates',
-        label: '项目模板库',
-        icon: <FileText className="w-4 h-4" />,
       },
       {
         route: 'settings-runtime',
@@ -120,6 +77,54 @@ const SYSTEM_MENU_GROUPS: SidebarGroup[] = [
         route: 'settings-debug',
         label: '调试',
         icon: <Bug className="w-4 h-4" />,
+      },
+    ],
+  },
+  {
+    title: '模板中心',
+    items: [
+      {
+        route: 'report-templates',
+        label: '报告模板',
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        route: 'settings-project-templates',
+        label: '项目模板库',
+        icon: <FileText className="w-4 h-4" />,
+      },
+    ],
+  },
+  {
+    title: '系统治理',
+    items: [
+      {
+        route: 'settings-permissions',
+        label: '权限治理',
+        icon: <UserCheck className="w-4 h-4" />,
+        requiredPermission: 'members:manage',
+      },
+      {
+        route: 'settings-usage',
+        label: '模型用量',
+        icon: <Activity className="w-4 h-4" />,
+      },
+      {
+        route: 'settings-storage',
+        label: '存储管理',
+        icon: <Database className="w-4 h-4" />,
+        requiredPermission: 'platform:manage',
+      },
+      {
+        route: 'settings-archived-sessions',
+        label: '已归档对话',
+        icon: <Archive className="w-4 h-4" />,
+      },
+      {
+        route: 'settings-audit',
+        label: '系统审计日志',
+        icon: <FileText className="w-4 h-4" />,
+        requiredPermission: 'audit:read',
       },
     ],
   },

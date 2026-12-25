@@ -482,16 +482,17 @@ export async function runWorkerBatch(
     }
     usedWorkerIds.add(workerId);
 
-    const defaultMaxSteps = subAgent?.maxSteps ?? options.input.workerMaxSteps ?? 20;
-    const defaultTimeoutSec = subAgent?.timeoutSec ?? options.input.workerTimeoutSec ?? 300;
+    const defaultMaxSteps = subAgent?.maxSteps ?? options.input.workerMaxSteps ?? 80;
+    const defaultTimeoutSec = subAgent?.timeoutSec ?? options.input.workerTimeoutSec ?? 1800;
+    const rawTimeoutSec = Math.round(task.timeoutSec ?? defaultTimeoutSec);
     return {
       ...task,
       workerId,
       role,
       subAgent,
       unauthorizedSubAgent,
-      maxSteps: Math.min(Math.max(Math.round(task.maxSteps ?? defaultMaxSteps), 1), 50),
-      timeoutSec: Math.min(Math.max(Math.round(task.timeoutSec ?? defaultTimeoutSec), 15), 900),
+      maxSteps: Math.min(Math.max(Math.round(task.maxSteps ?? defaultMaxSteps), 1), 500),
+      timeoutSec: rawTimeoutSec <= 0 ? 0 : Math.min(Math.max(rawTimeoutSec, 15), 7200),
     };
   });
 
@@ -591,17 +592,26 @@ export async function runWorkerBatch(
       const wrapupGraceSteps = 2;
       const wrapupGraceSec = 30;
       let wrappingUp = false;
-      const softTimeoutSec = Math.max(
-        10,
-        spec.timeoutSec > 45 ? spec.timeoutSec - wrapupGraceSec : Math.floor(spec.timeoutSec * 0.8),
-      );
-      const softTimeoutId = setTimeout(() => {
-        wrappingUp = true;
-      }, softTimeoutSec * 1000);
-      const timeoutId = setTimeout(
-        () => workerAbort.abort(new Error('timeout')),
-        (spec.timeoutSec + wrapupGraceSec) * 1000,
-      );
+      const softTimeoutSec =
+        spec.timeoutSec > 0
+          ? Math.max(
+              10,
+              spec.timeoutSec > 45 ? spec.timeoutSec - wrapupGraceSec : Math.floor(spec.timeoutSec * 0.8),
+            )
+          : 0;
+      const softTimeoutId =
+        softTimeoutSec > 0
+          ? setTimeout(() => {
+              wrappingUp = true;
+            }, softTimeoutSec * 1000)
+          : null;
+      const timeoutId =
+        spec.timeoutSec > 0
+          ? setTimeout(
+              () => workerAbort.abort(new Error('timeout')),
+              (spec.timeoutSec + wrapupGraceSec) * 1000,
+            )
+          : null;
       const onParentAbort = () => workerAbort.abort(new Error('cancelled'));
       options.parentAbortSignal.addEventListener('abort', onParentAbort, { once: true });
       if (options.parentAbortSignal.aborted) workerAbort.abort(new Error('cancelled'));
@@ -743,7 +753,7 @@ export async function runWorkerBatch(
             models,
             registry,
             env: () =>
-              new HostEnvironment(options.cwd, Math.min(spec.timeoutSec, 120), {
+              new HostEnvironment(options.cwd, spec.timeoutSec > 0 ? Math.min(spec.timeoutSec, 120) : 120, {
                 memoryLimitMb: options.input.toolMemoryLimitMb,
                 pidsLimit: options.input.toolPidsLimit,
               }),
@@ -918,8 +928,8 @@ export async function runWorkerBatch(
           break;
         }
       } finally {
-        clearTimeout(softTimeoutId);
-        clearTimeout(timeoutId);
+        if (softTimeoutId) clearTimeout(softTimeoutId);
+        if (timeoutId) clearTimeout(timeoutId);
         options.parentAbortSignal.removeEventListener('abort', onParentAbort);
         if (abortPromise) {
           await Promise.race([abortPromise, delay(2000).catch(() => undefined)]);

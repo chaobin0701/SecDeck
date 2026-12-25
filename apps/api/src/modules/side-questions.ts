@@ -358,8 +358,8 @@ class SideQuestionAbortedError extends Error {
 
 function createStepAbortController(
   externalSignal: AbortSignal | undefined,
-  timeoutMs: number,
-): { signal: AbortSignal; cleanup: () => void } {
+  idleTimeoutMs: number,
+): { signal: AbortSignal; touch: () => void; cleanup: () => void } {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort(externalSignal?.reason);
   if (externalSignal) {
@@ -369,13 +369,24 @@ function createStepAbortController(
       externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
   }
-  const timer = setTimeout(() => {
-    controller.abort(new Error('SIDE_LLM_TIMEOUT'));
-  }, timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const resetTimer = () => {
+    if (timer) clearTimeout(timer);
+    if (idleTimeoutMs > 0) {
+      timer = setTimeout(() => {
+        controller.abort(new Error('SIDE_LLM_TIMEOUT'));
+      }, idleTimeoutMs);
+    }
+  };
+  resetTimer();
   return {
     signal: controller.signal,
+    touch: resetTimer,
     cleanup: () => {
-      clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
       externalSignal?.removeEventListener('abort', onExternalAbort);
     },
   };
@@ -383,6 +394,7 @@ function createStepAbortController(
 
 async function* iterateSseEvents(
   body: ReadableStream<Uint8Array>,
+  onActivity?: () => void,
 ): AsyncGenerator<{ event: string; data: string }> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -394,6 +406,7 @@ async function* iterateSseEvents(
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
+      onActivity?.();
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() ?? '';
@@ -483,6 +496,7 @@ async function runSideQuestionLlmLoop(input: {
   tools: SideToolSpec[];
   maxSteps: number;
   maxTokens?: number;
+  idleTimeoutMs?: number;
   onEvent?: (event: SideLlmStreamEvent) => void;
   signal?: AbortSignal;
   getDraftSummary?: () => string | null;
@@ -497,7 +511,8 @@ async function runSideQuestionLlmLoop(input: {
   const loopStartMs = Date.now();
   const cleanBase = input.baseUrl.replace(/\/+$/, '');
   const maxSteps = Math.min(Math.max(Math.round(input.maxSteps || 5), 1), 12);
-  const maxTokens = input.maxTokens ?? 4096;
+  const anthropicMaxTokens = input.maxTokens ?? 16384;
+  const idleTimeoutMs = Math.max(input.idleTimeoutMs ?? 180_000, 180_000);
   const toolMap = new Map(input.tools.map((t) => [t.name, t]));
   const toolsUsed: SideToolTrace[] = [];
   const timeline: SideTimelineEntry[] = [];
@@ -595,7 +610,7 @@ async function runSideQuestionLlmLoop(input: {
           buildUsage(false),
         );
       }
-      const stepAbort = createStepAbortController(input.signal, 120000);
+      const stepAbort = createStepAbortController(input.signal, idleTimeoutMs);
       let res: Response;
       try {
         res = await fetch(`${cleanBase}/v1/messages`, {
@@ -603,7 +618,7 @@ async function runSideQuestionLlmLoop(input: {
           headers: anthropicHeaders,
           body: JSON.stringify({
             model: input.modelId,
-            max_tokens: maxTokens,
+            max_tokens: anthropicMaxTokens,
             system: input.systemPrompt,
             messages: convMessages,
             stream: true,
@@ -661,7 +676,7 @@ async function runSideQuestionLlmLoop(input: {
               inputJson: string;
             }
           >();
-          for await (const ev of iterateSseEvents(res.body)) {
+          for await (const ev of iterateSseEvents(res.body, () => stepAbort.touch())) {
             if (input.signal?.aborted) {
               closeStepReasoningTimer();
               if (stepReasoning.trim()) reasoningParts.push(stepReasoning.trim());
@@ -1005,7 +1020,7 @@ async function runSideQuestionLlmLoop(input: {
         buildUsage(true),
       );
     }
-    const stepAbort = createStepAbortController(input.signal, 120000);
+    const stepAbort = createStepAbortController(input.signal, idleTimeoutMs);
     let res: Response;
     try {
       res = await fetch(url, {
@@ -1015,7 +1030,7 @@ async function runSideQuestionLlmLoop(input: {
           model: input.modelId,
           messages: chatMessages,
           temperature: 0.3,
-          max_tokens: maxTokens,
+          ...(typeof input.maxTokens === 'number' ? { max_tokens: input.maxTokens } : {}),
           stream: true,
           ...(allowTools ? { tools: openaiTools, tool_choice: 'auto' } : {}),
         }),
@@ -1076,7 +1091,7 @@ async function runSideQuestionLlmLoop(input: {
           number,
           { id: string; type: 'function'; function: { name: string; arguments: string } }
         >();
-        for await (const ev of iterateSseEvents(res.body)) {
+        for await (const ev of iterateSseEvents(res.body, () => stepAbort.touch())) {
           if (input.signal?.aborted) {
             closeStepReasoningTimer();
             if (stepReasoning.trim()) reasoningParts.push(stepReasoning.trim());
@@ -3917,14 +3932,21 @@ export async function sideQuestionRoutes(app: FastifyInstance, { db, config }: S
         tools: sideTools,
         maxSteps:
           parsed.scopeType === 'report'
-            ? Math.max(maxSteps, 12)
+            ? Math.max(maxSteps, 60)
             : parsed.scopeType === 'template'
-              ? Math.max(maxSteps, 4)
+              ? Math.max(maxSteps, 20)
               : sideTools.length > 0
                 ? maxSteps
                 : 1,
+        // Only set maxTokens for Anthropic (which requires it); let OpenAI-compatible models use full output limit.
         maxTokens:
-          parsed.scopeType === 'report' || parsed.scopeType === 'template' ? 8192 : 4096,
+          provider.protocol === 'anthropic'
+            ? parsed.scopeType === 'report' || parsed.scopeType === 'template'
+              ? 32768
+              : 16384
+            : undefined,
+        // Idle timeout (resets on every SSE chunk, so long streaming reports never time out mid-output)
+        idleTimeoutMs: 240_000,
         onEvent: opts?.onEvent,
         signal: opts?.signal,
         getDraftSummary: () =>

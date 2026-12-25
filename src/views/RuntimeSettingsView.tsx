@@ -60,23 +60,23 @@ const executionFields = [
   {
     key: 'workerMaxSteps',
     label: '子 Agent 默认步数上限',
-    min: 5,
-    max: 50,
-    hint: '并行子 Agent 默认最大推理轮次（默认 20，范围 5–50）。触达上限后会自动进入软收尾阶段输出结构化结论，避免零产出。',
+    min: 1,
+    max: 500,
+    hint: '并行子 Agent 默认最大推理轮次（默认 80，范围 1–500）。触达上限后会自动进入软收尾阶段输出结构化结论。',
   },
   {
     key: 'workerTimeoutSec',
     label: '子 Agent 默认超时（秒）',
-    min: 30,
-    max: 900,
-    hint: '单个并行子 Agent 的默认墙钟超时秒数（默认 300 秒，范围 30–900 秒），最后 30 秒自动切入收尾保护。',
+    min: 0,
+    max: 7200,
+    hint: '单个并行子 Agent 的默认超时秒数（默认 1800 秒，填 0 表示不单独限时、随主任务运行），超时前 30 秒自动切入收尾保护。',
   },
   {
     key: 'sideQuestionMaxSteps',
-    label: '旁路问答最大 LLM 请求数',
+    label: '旁路问答最大步数',
     min: 1,
-    max: 12,
-    hint: '旁路问答（问我）单次提问允许的最大模型调用轮次（默认 5，范围 1–12）。开启只读查证工具后，模型可多轮查阅工具日志、漏洞证据与项目资料，最后一轮自动输出结论。',
+    max: 200,
+    hint: '旁路问答与报告工作台单次提问允许的最大模型调用轮次（默认 30，范围 1–200；报告模式自动保底 60 步，流式生成期间按空闲超时保护不中途截断）。',
   },
 ] as const;
 
@@ -140,7 +140,7 @@ function isValidRuntimeSettings(config: ApiRuntimeSettings): boolean {
     config.maxRetries >= 1 &&
     config.maxRetries <= 5 &&
     THINKING_LEVEL_OPTIONS.some((item) => item.value === (config.defaultThinkingLevel ?? 'medium')) &&
-    WORKER_THINKING_POLICY_OPTIONS.some((item) => item.value === (config.workerThinkingPolicy ?? 'downgrade')) &&
+    WORKER_THINKING_POLICY_OPTIONS.some((item) => item.value === (config.workerThinkingPolicy ?? 'inherit')) &&
     SIDE_QUESTION_TOOL_MODE_OPTIONS.some((item) => item.value === (config.sideQuestionToolMode ?? 'readonly')) &&
     LOG_LEVELS.includes(config.logLevel) &&
     config.systemInstructions.length <= 50000
@@ -538,7 +538,7 @@ export function RuntimeSettingsView({
                     </div>
                     <select
                       id="runtime-worker-thinking-policy"
-                      value={config.workerThinkingPolicy ?? 'downgrade'}
+                      value={config.workerThinkingPolicy ?? 'inherit'}
                       onChange={(e) =>
                         setConfig({
                           ...config,

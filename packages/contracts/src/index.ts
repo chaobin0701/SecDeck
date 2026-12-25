@@ -51,18 +51,18 @@ export const webSearchKeyStatusSchema = z.object({
 
 export const runtimeSettingsSchema = z.strictObject({
   maxLoops: z.number().int().min(1).max(999),
-  inferenceTimeout: z.number().int().min(5).max(600),
+  inferenceTimeout: z.number().int().min(5).max(1800),
   toolTimeout: z.number().int().min(1).max(600),
   toolMemoryLimitMb: z.number().int().min(0).max(16384).default(2048),
   toolPidsLimit: z.number().int().min(0).max(4096).default(256),
   maxConcurrentTasks: z.number().int().min(1).max(10),
   maxRetries: z.number().int().min(1).max(5).default(3),
   defaultThinkingLevel: thinkingLevelSchema.default('medium'),
-  workerThinkingPolicy: workerThinkingPolicySchema.default('downgrade'),
-  workerMaxSteps: z.number().int().min(5).max(50).default(20),
-  workerTimeoutSec: z.number().int().min(30).max(900).default(300),
+  workerThinkingPolicy: workerThinkingPolicySchema.default('inherit'),
+  workerMaxSteps: z.number().int().min(1).max(500).default(80),
+  workerTimeoutSec: z.number().int().min(0).max(7200).default(1800),
   sideQuestionToolMode: sideQuestionToolModeSchema.default('readonly'),
-  sideQuestionMaxSteps: z.number().int().min(1).max(12).default(5),
+  sideQuestionMaxSteps: z.number().int().min(1).max(200).default(30),
   logLevel: z.enum(['debug', 'info', 'warn', 'error']),
   enableAskUser: z.boolean().default(true),
   enableGenerativeForm: z.boolean().default(true),
@@ -436,13 +436,13 @@ export const agentConfigSchema = z.object({
   archived: z.boolean().default(false),
   enableWebSearch: z.boolean().default(false),
   thinkingLevel: thinkingLevelSchema.nullable().optional(),
-  workerMaxSteps: z.number().int().min(5).max(50).nullable().optional(),
-  workerTimeoutSec: z.number().int().min(30).max(900).nullable().optional(),
+  workerMaxSteps: z.number().int().min(1).max(500).nullable().optional(),
+  workerTimeoutSec: z.number().int().min(0).max(7200).nullable().optional(),
   wrapupPrompt: z.string().max(4000).default(''),
   wrapupMaxTurns: z.number().int().min(0).max(10).default(2),
   timeoutWrapupPrompt: z.string().max(4000).default(''),
   maxLoops: z.number().int().min(1).max(999).nullable().optional(),
-  inferenceTimeout: z.number().int().min(5).max(600).nullable().optional(),
+  inferenceTimeout: z.number().int().min(5).max(1800).nullable().optional(),
 });
 export const agentCapabilityVisibilityItemSchema = z.object({
   resourceKind: z.enum(['tool', 'skill', 'mcp']),
@@ -565,8 +565,8 @@ export const runtimeRunSchema = z.object({
   maxConcurrentTasks: z.number().int().min(1).max(10).default(3),
   allowSubAgents: z.boolean().default(false),
   maxParallelWorkers: z.number().int().min(1).max(5).default(3),
-  workerMaxSteps: z.number().int().min(5).max(50).default(20),
-  workerTimeoutSec: z.number().int().min(30).max(900).default(300),
+  workerMaxSteps: z.number().int().min(1).max(500).default(80),
+  workerTimeoutSec: z.number().int().min(0).max(7200).default(1800),
   subAgents: z
     .array(
       z.object({
