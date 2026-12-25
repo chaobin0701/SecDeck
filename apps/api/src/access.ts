@@ -10,7 +10,6 @@ export function isWorkspaceAdmin(actor: Actor): boolean {
 }
 
 export function projectAccess(actor: Actor) {
-  if (isWorkspaceAdmin(actor)) return sql`true`;
   return or(
     eq(projects.visibility, 'workspace'),
     eq(projects.createdBy, actor.id),

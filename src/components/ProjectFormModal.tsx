@@ -45,7 +45,7 @@ const VISIBILITY_OPTIONS: Array<{
   {
     id: 'private',
     label: '仅自己',
-    desc: '仅自己（及管理员）可见，不打扰他人',
+    desc: '仅自己可见，不打扰他人',
     icon: Lock,
   },
 ];
