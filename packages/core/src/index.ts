@@ -16,6 +16,7 @@ export async function resolveTarget(
   target: string,
   scopes: string[],
   knownAddresses?: Array<{ address: string; family: number }>,
+  enforceScope = true,
 ) {
   const url = new URL(target.includes('://') ? target : `http://${target}`);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
@@ -26,6 +27,8 @@ export async function resolveTarget(
     (isIP(hostname)
       ? [{ address: hostname, family: isIP(hostname) }]
       : await lookup(hostname, { all: true }));
+  if (!addresses.length) throw new Error('无法解析目标主机地址');
+  if (!enforceScope) return { url, hostname, addresses };
   const directMatch = scopes.some((scope) => {
     if (scope.startsWith('*.'))
       return hostname.endsWith(scope.slice(1)) && hostname !== scope.slice(2);

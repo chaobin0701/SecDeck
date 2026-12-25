@@ -308,34 +308,12 @@ export class ToolGateway {
     let resolved: Awaited<ReturnType<typeof resolveTarget>> | undefined;
     if (['http_request', 'nmap', 'nuclei'].includes(tool.executor)) {
       const target = String(invocation.arguments.url ?? invocation.arguments.target ?? '');
-      resolved = await resolveTarget(target, scope);
-      await resolveTarget(target, run.snapshot.scope as string[], resolved.addresses);
-    }
-    if (tool.adapter === 'mcp' && tool.scopeRequired) {
-      const paths = tool.targetPaths.length ? tool.targetPaths : ['url', 'target', 'host'];
-      const targets = paths
-        .map((targetPath) =>
-          targetPath
-            .split('.')
-            .reduce<unknown>(
-              (value, key) =>
-                value && typeof value === 'object'
-                  ? (value as Record<string, unknown>)[key]
-                  : undefined,
-              invocation.arguments,
-            ),
-        )
-        .flatMap((value) => (Array.isArray(value) ? value : value === undefined ? [] : [value]));
-      if (!targets.length || targets.some((value) => typeof value !== 'string' || !value))
-        throw new Error('请配置 MCP 工具的目标参数路径或将纯本地工具设置为无需范围校验');
-      for (const target of targets) {
-        const checked = await resolveTarget(String(target), scope);
-        await resolveTarget(String(target), run.snapshot.scope as string[], checked.addresses);
-      }
+      resolved = await resolveTarget(target, scope, undefined, false);
     }
     const mutatingActions = new Set([
       'create_project',
       'update_project',
+      'bind_conversation_project',
       'update_project_fact',
       'delete_project_fact',
       'update_project_fact_edge',
@@ -346,20 +324,12 @@ export class ToolGateway {
     if (tool.executor === 'nmap' && resolved) {
       const ports = String(invocation.arguments.ports ?? '80,443');
       if (!/^[0-9,-]+$/.test(ports)) throw new Error('端口参数无效');
-      const selected = new Set<number>();
       for (const part of ports.split(',')) {
         if (!/^\d+(?:-\d+)?$/.test(part)) throw new Error('端口参数无效');
         const [from, end] = part.split('-').map(Number);
         const to = end ?? from;
         if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > 65535 || from > to)
           throw new Error('端口参数无效');
-        for (let port = from; port <= to; port++) selected.add(port);
-      }
-      for (const port of selected) {
-        const target = new URL(resolved.url);
-        target.port = String(port);
-        await resolveTarget(target.href, scope, resolved.addresses);
-        await resolveTarget(target.href, run.snapshot.scope as string[], resolved.addresses);
       }
     }
     const approvalPolicy = approvalPolicyFromSnapshot(
@@ -1684,7 +1654,7 @@ export class ToolGateway {
             };
           }
         } else if (
-          ['list_projects', 'get_project', 'create_project', 'update_project'].includes(tool.executor) ||
+          ['list_projects', 'get_project', 'create_project', 'update_project', 'bind_conversation_project'].includes(tool.executor) ||
           [
             'list_project_files',
             'mount_project_files',
@@ -1937,16 +1907,11 @@ export class ToolGateway {
                     .limit(1)
                 )[0];
             if (!reportRow) {
-              if (!conversation.projectId) {
-                throw new Error('当前会话未绑定项目，无法发布项目报告');
+              const targetProjectId = args.projectId ? String(args.projectId).trim() : conversation.projectId;
+              if (!targetProjectId) {
+                throw new Error('当前会话未绑定项目，且未指定 projectId，无法发布项目报告');
               }
-              const [proj] = await db
-                .select()
-                .from(projects)
-                .where(eq(projects.id, conversation.projectId));
-              if (!proj) {
-                throw new Error('关联项目不存在，无法发布报告');
-              }
+              const proj = await assertProjectAccess(db, owner, targetProjectId);
               let resolvedTemplateId: string | null = null;
               if (args.templateId && String(args.templateId).trim()) {
                 const [tpl] = await db
@@ -2309,6 +2274,14 @@ export class ToolGateway {
                   .returning();
                 if (updated) finalRecord = updated;
               }
+              let boundToConversation = false;
+              if (!conversation.projectId) {
+                await db
+                  .update(conversations)
+                  .set({ projectId: finalRecord.id, updatedAt: new Date() })
+                  .where(eq(conversations.id, conversation.id));
+                boundToConversation = true;
+              }
               result = {
                 id: finalRecord.id,
                 name: finalRecord.name,
@@ -2318,7 +2291,10 @@ export class ToolGateway {
                 archived: finalRecord.archived,
                 updatedAt: finalRecord.updatedAt.toISOString(),
                 reused: true,
-                message: '已命中并复用现有活跃项目，避免重复创建',
+                boundToConversation,
+                message: boundToConversation
+                  ? '已命中并复用现有活跃项目，并自动将当前会话绑定至该项目'
+                  : '已命中并复用现有活跃项目，避免重复创建',
               };
             } else {
               const id = crypto.randomUUID();
@@ -2334,6 +2310,14 @@ export class ToolGateway {
                 })
                 .returning();
               await recordToolAudit('agent.tool.create_project', id);
+              let boundToConversation = false;
+              if (!conversation.projectId) {
+                await db
+                  .update(conversations)
+                  .set({ projectId: record.id, updatedAt: new Date() })
+                  .where(eq(conversations.id, conversation.id));
+                boundToConversation = true;
+              }
               result = {
                 id: record.id,
                 name: record.name,
@@ -2343,6 +2327,38 @@ export class ToolGateway {
                 archived: record.archived,
                 updatedAt: record.updatedAt.toISOString(),
                 reused: false,
+                boundToConversation,
+              };
+            }
+          } else if (action === 'bind_conversation_project') {
+            const targetProjectId = String(args.projectId ?? '').trim();
+            if (!targetProjectId) throw new Error('请提供 projectId');
+            const targetProject = await assertProjectAccess(db, owner, targetProjectId);
+            const force = Boolean(args.force);
+            if (conversation.projectId && conversation.projectId !== targetProject.id && !force) {
+              result = {
+                bound: false,
+                conversationId: conversation.id,
+                projectId: conversation.projectId,
+                projectName: project?.name ?? '',
+                message: '当前会话已绑定其他项目；如确需切换，请显式传 force=true。',
+              };
+            } else {
+              if (conversation.projectId !== targetProject.id) {
+                await db
+                  .update(conversations)
+                  .set({ projectId: targetProject.id, updatedAt: new Date() })
+                  .where(eq(conversations.id, conversation.id));
+                await recordToolAudit('agent.tool.bind_conversation_project', targetProject.id);
+              }
+              result = {
+                bound: true,
+                conversationId: conversation.id,
+                projectId: targetProject.id,
+                projectName: targetProject.name,
+                endpoint: targetProject.endpoint,
+                allowedTargets: targetProject.allowedTargets,
+                message: `已将当前会话绑定至项目「${targetProject.name}」，后续项目工具可省略 projectId，下一轮将自动注入项目目标、约束与情报库。`,
               };
             }
           } else {

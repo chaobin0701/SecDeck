@@ -305,6 +305,7 @@ const projectSummarySchema = {
     findingCount: { type: 'number' },
     fileCount: { type: 'number' },
     reused: { type: 'boolean' },
+    boundToConversation: { type: 'boolean' },
     message: { type: 'string' },
   },
   required: ['id', 'name', 'endpoint', 'remark', 'allowedTargets', 'archived'],
@@ -531,7 +532,7 @@ export const builtinTools = [
     name: 'create_project',
     executor: 'create_project',
     description:
-      '创建安全测试项目，支持名称、单个或多个可选关联目标（allowedTargets）与备注说明。创建前应先用 list_projects 检查是否已存在同名或同目标域名的项目；若已存在同类活跃项目将自动复用并合并目标，避免重复创建空项目。',
+      '创建安全测试项目，支持名称、单个或多个可选关联目标（allowedTargets）与备注说明。创建前应先用 list_projects 检查是否已存在同名或同目标域名的项目；若已存在同类活跃项目将自动复用并合并目标。若当前会话尚未绑定项目，创建或复用后会自动将当前会话绑定到该项目。',
     parameters: {
       type: 'object',
       properties: {
@@ -550,6 +551,29 @@ export const builtinTools = [
     structuredOutputSchema: projectSummarySchema,
     readOnly: false,
     replaySafe: false,
+    requiresApproval: false,
+    scopeRequired: false,
+  },
+  {
+    name: 'bind_conversation_project',
+    executor: 'bind_conversation_project',
+    description:
+      '将当前会话绑定到指定项目。当用户在独立对话（未绑定项目）中明确提到要测试或操作某个已有项目时，先用 list_projects 找到 projectId，再调用本工具绑定；绑定后后续保存漏洞、事实、情报与资料均自动归属该项目，且下一轮会自动注入项目目标、约束与情报库。',
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', minLength: 1, description: '要绑定的目标项目 ID' },
+        force: {
+          type: 'boolean',
+          default: false,
+          description: '若当前会话已绑定其他项目，仅在用户明确要求切换时传 true',
+        },
+      },
+      required: ['projectId'],
+      additionalProperties: false,
+    },
+    readOnly: false,
+    replaySafe: true,
     requiresApproval: false,
     scopeRequired: false,
   },

@@ -12,8 +12,7 @@ export async function scopedHttp(
   let target = String(argumentsValue.url);
   const method = String(argumentsValue.method ?? 'GET').toUpperCase();
   for (let redirects = 0; redirects <= 5; redirects++) {
-    const resolved = await resolveTarget(target, scope);
-    await resolveTarget(target, historicalScope, resolved.addresses);
+    const resolved = await resolveTarget(target, scope, undefined, false);
     const pinned = resolved.addresses[0];
     const result = await new Promise<{
       status: number;
